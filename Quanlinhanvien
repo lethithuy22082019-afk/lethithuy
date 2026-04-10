@@ -1,0 +1,322 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+ 
+// ===================== CAU TRUC DU LIEU =====================
+typedef struct NhanVien {
+    char maNV[10];
+    char hoTen[50];
+    char ngaySinh[11]; // dd/mm/yyyy
+    char gioiTinh[5];  // Nam/Nu
+    float heSoLuong;
+    char chucVu[30];
+    char maPhong[10];
+    struct NhanVien* pNext;
+} NhanVien;
+ 
+typedef struct {
+    NhanVien* pHead;
+    NhanVien* pTail;
+    int soLuong;
+} DanhSachNV;
+ 
+// ===================== KHOI TAO =====================
+void khoiTaoDSNV(DanhSachNV* ds) {
+    ds->pHead = NULL;
+    ds->pTail = NULL;
+    ds->soLuong = 0;
+}
+ 
+// ===================== TAO NODE =====================
+NhanVien* taoNode(char* maNV, char* hoTen, char* ngaySinh,
+                  char* gioiTinh, float heSoLuong,
+                  char* chucVu, char* maPhong) {
+    NhanVien* p = (NhanVien*)malloc(sizeof(NhanVien));
+    if (p == NULL) return NULL;
+ 
+    strcpy(p->maNV, maNV);
+    strcpy(p->hoTen, hoTen);
+    strcpy(p->ngaySinh, ngaySinh);
+    strcpy(p->gioiTinh, gioiTinh);
+    p->heSoLuong = heSoLuong;
+    strcpy(p->chucVu, chucVu);
+    strcpy(p->maPhong, maPhong);
+    p->pNext = NULL;
+ 
+    return p;
+}
+ 
+// ===================== IN THONG TIN 1 NV =====================
+void inThongTinNV(NhanVien* p) {
+    if (p == NULL) return;
+    printf("  Ma NV    : %s\n", p->maNV);
+    printf("  Ho ten   : %s\n", p->hoTen);
+    printf("  Ngay sinh: %s\n", p->ngaySinh);
+    printf("  Gioi tinh: %s\n", p->gioiTinh);
+    printf("  He so    : %.2f\n", p->heSoLuong);
+    printf("  Chuc vu  : %s\n", p->chucVu);
+    printf("  Ma phong : %s\n", p->maPhong);
+}
+ 
+// ===================== IN CA DANH SACH =====================
+void inDanhSachNV(DanhSachNV* ds) {
+    if (ds->pHead == NULL) {
+        printf("Danh sach trong!\n");
+        return;
+    }
+    NhanVien* p = ds->pHead;
+    int stt = 1;
+    while (p != NULL) {
+        printf("--- Nhan vien %d ---\n", stt);
+        inThongTinNV(p);
+        p = p->pNext;
+        stt = stt + 1;
+    }
+    printf("Tong so: %d nhan vien\n", ds->soLuong);
+}
+ 
+// ===================== INSERT =====================
+void insertNV(DanhSachNV* ds, char* maNV, char* hoTen, char* ngaySinh,
+              char* gioiTinh, float heSoLuong, char* chucVu, char* maPhong) {
+    // Kiem tra ma NV trung
+    NhanVien* p = ds->pHead;
+    while (p != NULL) {
+        if (strcmp(p->maNV, maNV) == 0) {
+            printf("Ma NV da ton tai!\n");
+            return;
+        }
+        p = p->pNext;
+    }
+ 
+    // Kiem tra tuoi hop le (18-60)
+    int namSinh, thang, ngay;
+    sscanf(ngaySinh, "%d/%d/%d", &ngay, &thang, &namSinh);
+    int tuoi = 2025 - namSinh;
+    if (tuoi < 18 || tuoi > 60) {
+        printf("Tuoi nhan vien phai trong khoang 18-60!\n");
+        return;
+    }
+ 
+    NhanVien* newNode = taoNode(maNV, hoTen, ngaySinh,
+                                gioiTinh, heSoLuong, chucVu, maPhong);
+    if (newNode == NULL) {
+        printf("Khong du bo nho!\n");
+        return;
+    }
+ 
+    if (ds->pHead == NULL) {
+        ds->pHead = newNode;
+        ds->pTail = newNode;
+    } else {
+        ds->pTail->pNext = newNode;
+        ds->pTail = newNode;
+    }
+    ds->soLuong = ds->soLuong + 1;
+    printf("Them nhan vien thanh cong!\n");
+}
+ 
+// ===================== DELETE =====================
+void deleteNV(DanhSachNV* ds, char* maNV) {
+    if (ds->pHead == NULL) {
+        printf("Danh sach trong!\n");
+        return;
+    }
+ 
+    NhanVien* p = ds->pHead;
+    NhanVien* prev = NULL;
+ 
+    while (p != NULL) {
+        if (strcmp(p->maNV, maNV) == 0) {
+            break;
+        }
+        prev = p;
+        p = p->pNext;
+    }
+ 
+    if (p == NULL) {
+        printf("Khong tim thay nhan vien!\n");
+        return;
+    }
+ 
+    if (prev == NULL) {
+        ds->pHead = p->pNext;
+        if (ds->pHead == NULL) {
+            ds->pTail = NULL;
+        }
+    } else {
+        prev->pNext = p->pNext;
+        if (p->pNext == NULL) {
+            ds->pTail = prev;
+        }
+    }
+ 
+    free(p);
+    ds->soLuong = ds->soLuong - 1;
+    printf("Xoa nhan vien thanh cong!\n");
+}
+ 
+// ===================== SEARCH =====================
+NhanVien* searchNV(DanhSachNV* ds, char* tuKhoa, int kieuTim) {
+    // kieuTim: 1 = Ma NV, 2 = Ten (gan dung), 3 = Ma phong
+    NhanVien* p = ds->pHead;
+ 
+    while (p != NULL) {
+        if (kieuTim == 1) {
+            if (strcmp(p->maNV, tuKhoa) == 0) return p;
+        }
+        if (kieuTim == 2) {
+            if (strstr(p->hoTen, tuKhoa) != NULL) return p;
+        }
+        if (kieuTim == 3) {
+            if (strcmp(p->maPhong, tuKhoa) == 0) return p;
+        }
+        p = p->pNext;
+    }
+ 
+    printf("Khong tim thay nhan vien!\n");
+    return NULL;
+}
+ 
+// ===================== UPDATE =====================
+void updateNV(DanhSachNV* ds, char* maNV) {
+    NhanVien* p = searchNV(ds, maNV, 1);
+    if (p == NULL) return;
+ 
+    int luaChon;
+    do {
+        printf("\n--- Cap nhat nhan vien %s ---\n", maNV);
+        printf("1. Ho ten\n");
+        printf("2. Ngay sinh\n");
+        printf("3. Gioi tinh\n");
+        printf("4. He so luong\n");
+        printf("5. Chuc vu\n");
+        printf("6. Ma phong\n");
+        printf("0. Thoat\n");
+        printf("Chon: ");
+        scanf("%d", &luaChon);
+ 
+        if (luaChon == 1) {
+            printf("Ho ten moi: ");
+            scanf(" %[^\n]", p->hoTen);
+        }
+        if (luaChon == 2) {
+            printf("Ngay sinh moi (dd/mm/yyyy): ");
+            scanf("%s", p->ngaySinh);
+        }
+        if (luaChon == 3) {
+            printf("Gioi tinh moi: ");
+            scanf("%s", p->gioiTinh);
+        }
+        if (luaChon == 4) {
+            printf("He so luong moi: ");
+            scanf("%f", &p->heSoLuong);
+        }
+        if (luaChon == 5) {
+            printf("Chuc vu moi: ");
+            scanf(" %[^\n]", p->chucVu);
+        }
+        if (luaChon == 6) {
+            printf("Ma phong moi: ");
+            scanf("%s", p->maPhong);
+        }
+    } while (luaChon != 0);
+ 
+    printf("Cap nhat thanh cong!\n");
+}
+ 
+// ===================== GIAI PHONG BO NHO =====================
+void giaiPhongDSNV(DanhSachNV* ds) {
+    NhanVien* p = ds->pHead;
+    while (p != NULL) {
+        NhanVien* temp = p;
+        p = p->pNext;
+        free(temp);
+    }
+    ds->pHead = NULL;
+    ds->pTail = NULL;
+    ds->soLuong = 0;
+}
+ 
+// ===================== NHAP NV TU BAN PHIM =====================
+void nhapVaThemNV(DanhSachNV* ds) {
+    char maNV[10], hoTen[50], ngaySinh[11], gioiTinh[5], chucVu[30], maPhong[10];
+    float heSoLuong;
+ 
+    printf("Ma NV: ");
+    scanf("%s", maNV);
+    printf("Ho ten: ");
+    scanf(" %[^\n]", hoTen);
+    printf("Ngay sinh (dd/mm/yyyy): ");
+    scanf("%s", ngaySinh);
+    printf("Gioi tinh (Nam/Nu): ");
+    scanf("%s", gioiTinh);
+    printf("He so luong: ");
+    scanf("%f", &heSoLuong);
+    printf("Chuc vu: ");
+    scanf(" %[^\n]", chucVu);
+    printf("Ma phong: ");
+    scanf("%s", maPhong);
+ 
+    insertNV(ds, maNV, hoTen, ngaySinh, gioiTinh, heSoLuong, chucVu, maPhong);
+}
+ 
+// ===================== MENU TIM KIEM =====================
+void menuTimKiem(DanhSachNV* ds) {
+    int kieu;
+    char tuKhoa[50];
+    printf("Tim theo: 1.Ma NV  2.Ho ten  3.Ma phong\nChon: ");
+    scanf("%d", &kieu);
+    printf("Nhap tu khoa: ");
+    scanf(" %[^\n]", tuKhoa);
+    NhanVien* kq = searchNV(ds, tuKhoa, kieu);
+    if (kq != NULL) {
+        printf("--- Ket qua ---\n");
+        inThongTinNV(kq);
+    }
+}
+ 
+// ===================== MAIN =====================
+int main() {
+    DanhSachNV ds;
+    khoiTaoDSNV(&ds);
+ 
+    int luaChon;
+    do {
+        printf("\n========== QUAN LY NHAN VIEN ==========\n");
+        printf("1. Them nhan vien\n");
+        printf("2. Xoa nhan vien\n");
+        printf("3. Tim kiem nhan vien\n");
+        printf("4. Cap nhat nhan vien\n");
+        printf("5. Hien thi danh sach\n");
+        printf("0. Thoat\n");
+        printf("Chon: ");
+        scanf("%d", &luaChon);
+ 
+        if (luaChon == 1) {
+            nhapVaThemNV(&ds);
+        }
+        if (luaChon == 2) {
+            char maNV[10];
+            printf("Nhap Ma NV can xoa: ");
+            scanf("%s", maNV);
+            deleteNV(&ds, maNV);
+        }
+        if (luaChon == 3) {
+            menuTimKiem(&ds);
+        }
+        if (luaChon == 4) {
+            char maNV[10];
+            printf("Nhap Ma NV can cap nhat: ");
+            scanf("%s", maNV);
+            updateNV(&ds, maNV);
+        }
+        if (luaChon == 5) {
+            inDanhSachNV(&ds);
+        }
+    } while (luaChon != 0);
+ 
+    giaiPhongDSNV(&ds);
+    printf("Thoat chuong trinh.\n");
+    return 0;
+}
+ 
